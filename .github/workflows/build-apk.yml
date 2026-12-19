@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -82,13 +85,57 @@ jobs:
             chmod +x ./gradlew
             ./gradlew :app:assembleDebug --no-daemon --stacktrace
           else
-            echo "Wrapper missing; using installed gradle 9.3.1"
+            echo "Wrapper missing; using installed gradle"
             gradle :app:assembleDebug --no-daemon --stacktrace
           fi
 
-      - name: Upload Ros Pinasarap APK
+      - name: Align and sign universal APK (v1 + v2 + v3)
+        shell: bash
+        run: |
+          RAW_APK="app/build/outputs/apk/debug/app-debug.apk"
+          ALIGNED_APK="Ros-Pinasarap-aligned.apk"
+          FINAL_APK="Ros-Pinasarap.apk"
+
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT_DIR=$(ls -d "$SDK_ROOT"/build-tools/* 2>/dev/null | sort -V | tail -n 1)
+          echo "Using build-tools: $BT_DIR"
+
+          if "$BT_DIR/zipalign" -P 16 -f 4 "$RAW_APK" "$ALIGNED_APK" 2>/dev/null; then
+            echo "16KB page-aligned OK"
+          else
+            "$BT_DIR/zipalign" -p -f 4 "$RAW_APK" "$ALIGNED_APK"
+            echo "4KB page-aligned OK"
+          fi
+
+          "$BT_DIR/apksigner" sign \
+            --ks debug.keystore \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --ks-key-alias androiddebugkey \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "$FINAL_APK" \
+            "$ALIGNED_APK"
+
+          "$BT_DIR/apksigner" verify --verbose "$FINAL_APK"
+          "$BT_DIR/aapt2" dump badging "$FINAL_APK" | head -n 10
+
+      - name: Upload Ros Pinasarap APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Ros-Pinasarap-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: Ros-Pinasarap.apk
           if-no-files-found: error
+
+      - name: Publish direct APK Release download
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="latest-apk"
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" Ros-Pinasarap.apk \
+            --title "Ros Pinasarap APK (Latest)" \
+            --notes "Direct APK download — no unzip needed. Tap Ros-Pinasarap.apk below to download and install on Android." \
+            --latest
