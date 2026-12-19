@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Ros Pinasarap</string>
+    <string name="tagline">ISLA SURVIVAL • BATTLE ROYALE</string>
+    <string name="btn_drop_in">DROP IN</string>
+    <string name="btn_armory">ARMORY</string>
+    <string name="btn_stats">CAREER</string>
+    <string name="btn_settings">SETTINGS</string>
+    <string name="btn_play_again">LARO ULIT</string>
+    <string name="btn_lobby">LOBBY</string>
+    <string name="btn_jump">EJECT NOW</string>
+    <string name="victory_title">PANANAIG!</string>
+    <string name="victory_subtitle">#1 CHAMPION • ROS PINASARAP</string>
+    <string name="eliminated_title">ELIMINATED</string>
+</resources>

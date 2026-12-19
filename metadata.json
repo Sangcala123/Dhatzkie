@@ -1,0 +1,6 @@
+{
+  "name": "Ros Pinasarap",
+  "description": "Fast-paced Filipino-themed tropical island battle royale survival shooter with smart AI opponents, loot drops, shrinking safe zones, and custom synthesized combat audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
